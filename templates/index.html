@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Resume Screening | Art of Hiring</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Same header bar as before -->
+    <div class="header-bar">
+        <div class="logo"><i class="fas fa-brain"></i> Resume AI</div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}" class="nav-link active"><i class="fas fa-home"></i> Home</a>
+            <a href="{{ url_for('history') }}" class="nav-link"><i class="fas fa-history"></i> History</a>
+            <a href="{{ url_for('analytics') }}" class="nav-link"><i class="fas fa-chart-line"></i> Analytics</a>
+            <span class="welcome">👋 {{ current_user.username }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 🎨 ART‑STYLE HERO SECTION WITH QUOTE -->
+        <div class="hero-section">
+            <div class="hero-glow"></div>
+            <h1 class="hero-title">
+                <span class="gradient-text">Resume Screening</span>
+                <span class="ai-badge">AI</span>
+            </h1>
+            <p class="hero-quote">
+                “Discover stunning candidates, ranked by intelligence”
+            </p>
+            <div class="hero-stats">
+                <div class="hero-stat"><i class="fas fa-chart-line"></i> 98% Accuracy</div>
+                <div class="hero-stat"><i class="fas fa-clock"></i> Real‑time Analysis</div>
+                <div class="hero-stat"><i class="fas fa-star"></i> Shortlist & Compare</div>
+            </div>
+        </div>
+
+        <!-- Upload section (glassmorphic) -->
+        <div class="upload-section">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="file-input">
+                    <label><i class="fas fa-file-pdf"></i> Upload Resumes (PDF)</label>
+                    <input type="file" name="resumes" multiple accept=".pdf" required>
+                </div>
+                <div class="textarea-input">
+                    <label><i class="fas fa-briefcase"></i> Job Description</label>
+                    <textarea name="job_desc" placeholder="e.g., ML Engineer: Python, Machine Learning, SQL, 3+ years..." required></textarea>
+                    <button type="button" onclick="startVoiceInput()" class="voice-btn"><i class="fas fa-microphone"></i> Voice Input</button>
+                </div>
+                <button type="submit" class="analyze-btn" id="analyzeBtn"><i class="fas fa-magic"></i> Analyze Resumes</button>
+            </form>
+            <div id="progressContainer" style="display:none; margin-top:1rem;">
+                <div class="progress-bar"><div id="progressFill" style="width:0%;"></div></div>
+                <p id="progressText">Starting analysis...</p>
+            </div>
+        </div>
+
+        <!-- Results will appear here dynamically -->
+        <div id="resultsSection" style="display:none;">
+            <div class="stats-bar" id="stats"></div>
+            <div class="download-section">
+                <a href="#" id="downloadExcel" class="download-btn csv"><i class="fas fa-file-excel"></i> Export Excel</a>
+                <a href="#" id="downloadZip" class="download-btn pdf"><i class="fas fa-file-archive"></i> ZIP All Resumes</a>
+            </div>
+            <div class="results-grid" id="resultsGrid"></div>
+        </div>
+    </div>
+
+    <!-- Same JavaScript as before (voice, AJAX, display results) -->
+    <script>
+        function startVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) { alert("Voice not supported"); return; }
+            const recognition = new SpeechRecognition();
+            recognition.lang = "en-US";
+            recognition.onresult = (e) => {
+                document.querySelector("[name='job_desc']").value += " " + e.results[0][0].transcript;
+            };
+            recognition.start();
+        }
+
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const progressDiv = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            progressDiv.style.display = 'block';
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch('/analyze', { method: 'POST', body: formData });
+                const data = await response.json();
+                if (data.error) {
+                    alert("Error: " + data.error);
+                    progressDiv.style.display = 'none';
+                    document.getElementById('analyzeBtn').disabled = false;
+                    return;
+                }
+                progressFill.style.width = '100%';
+                progressText.innerText = `✅ Analyzed ${data.total} resumes!`;
+                setTimeout(() => progressDiv.style.display = 'none', 2000);
+                displayResults(data.results);
+            } catch (err) {
+                alert("Server error: " + err);
+                progressDiv.style.display = 'none';
+            } finally {
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        });
+
+        function displayResults(results) {
+            const section = document.getElementById('resultsSection');
+            const statsDiv = document.getElementById('stats');
+            const grid = document.getElementById('resultsGrid');
+            const total = results.length;
+            const avg = (results.reduce((a,b)=>a+b.score,0)/total).toFixed(1);
+            const top = Math.max(...results.map(r=>r.score));
+            statsDiv.innerHTML = `
+                <div class="stat-card"><span>📊 Total</span><strong>${total}</strong></div>
+                <div class="stat-card"><span>⭐ Avg Score</span><strong>${avg}%</strong></div>
+                <div class="stat-card"><span>🏆 Top Score</span><strong>${top}%</strong></div>
+            `;
+            grid.innerHTML = results.map((r, idx) => `
+                <div class="candidate-card ${idx===0?'top-candidate':''}">
+                    <div class="rank-badge">#${idx+1}</div>
+                    <h3>${escapeHtml(r.name)}</h3>
+                    <div class="score-circle" style="background:conic-gradient(#ff00cc 0deg ${r.score}%, #333 ${r.score}%)"><span>${r.score}%</span></div>
+                    <p><i class="fas fa-user-tag"></i> ${r.role}</p>
+                    <div class="skills-section"><h4>Skills</h4><div class="skills-list">${r.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div></div>
+                    <div class="skills-section"><h4 style="color:#ff9a44;">Missing</h4><div class="skills-list">${r.missing.map(m=>`<span class="skill-tag missing-tag">${m}</span>`).join('')}</div></div>
+                    <div class="contact-info"><i class="fas fa-envelope"></i> ${r.email}<br><i class="fas fa-phone"></i> ${r.phone}<br><i class="fas fa-calendar"></i> Exp: ${r.experience} yrs<br><i class="fas fa-graduation-cap"></i> ${r.education}</div>
+                    <a href="/candidate/${r.id}" class="view-details">View Details →</a>
+                </div>
+            `).join('');
+            section.style.display = 'block';
+            document.getElementById('downloadExcel').href = '/download/excel_report';
+            document.getElementById('downloadZip').href = '/download/zip_resumes';
+        }
+
+        function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    </script>
+    <style>
+        /* Progress bar */
+        .progress-bar { background: rgba(255,255,255,0.2); border-radius: 30px; overflow: hidden; height: 10px; }
+        #progressFill { background: linear-gradient(90deg, #ff00cc, #ff9a44); width: 0%; height: 100%; transition: width 0.3s; }
+    </style>
+</body>
+</html>

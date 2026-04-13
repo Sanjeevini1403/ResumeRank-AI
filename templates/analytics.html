@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analytics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="header-bar">...</div>
+    <div class="container">
+        <h1>Analytics Dashboard</h1>
+        <div class="chart-row">
+            <canvas id="roleChart" width="400" height="300"></canvas>
+            <canvas id="skillsChart" width="400" height="300"></canvas>
+        </div>
+        <div class="trend"><canvas id="trendChart" width="600" height="300"></canvas></div>
+    </div>
+    <script>
+        const roleStats = {{ role_stats | tojson }};
+        const topSkills = {{ top_skills | tojson }};
+        const trendData = {{ trend | tojson }};
+        new Chart(document.getElementById('roleChart'), { type: 'bar', data: { labels: roleStats.map(r=>r.role), datasets: [{ label: 'Candidates per Role', data: roleStats.map(r=>r.count), backgroundColor: '#ff00cc' }] } });
+        new Chart(document.getElementById('skillsChart'), { type: 'pie', data: { labels: topSkills.map(s=>s[0]), datasets: [{ data: topSkills.map(s=>s[1]), backgroundColor: ['#ff00cc','#ff9a44','#00dbde','#ff66b2'] }] } });
+        new Chart(document.getElementById('trendChart'), { type: 'line', data: { labels: trendData.map(t=>t.date), datasets: [{ label: 'Avg Score Over Time', data: trendData.map(t=>t.avg_score), borderColor: '#ff9a44' }] } });
+    </script>
+</body>
+</html>

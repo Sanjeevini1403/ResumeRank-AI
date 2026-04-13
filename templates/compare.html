@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Compare Candidates</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="header-bar">...</div>
+    <div class="container">
+        <h1>Compare Two Candidates</h1>
+        <div class="compare-grid">
+            <div class="compare-card">
+                <h2>{{ cand1.name }}</h2>
+                <p>Score: <strong>{{ cand1.score }}%</strong></p>
+                <p>Role: {{ cand1.role }}</p>
+                <p>Experience: {{ cand1.experience_years }} yrs</p>
+                <p>Education: {{ cand1.education }}</p>
+                <p>Skills: {{ cand1.skills | replace('[','') | replace(']','') | replace('"','') }}</p>
+                <p>Missing: {{ cand1.missing | replace('[','') | replace(']','') | replace('"','') }}</p>
+            </div>
+            <div class="compare-card">
+                <h2>{{ cand2.name }}</h2>
+                <p>Score: <strong>{{ cand2.score }}%</strong></p>
+                <p>Role: {{ cand2.role }}</p>
+                <p>Experience: {{ cand2.experience_years }} yrs</p>
+                <p>Education: {{ cand2.education }}</p>
+                <p>Skills: {{ cand2.skills | replace('[','') | replace(']','') | replace('"','') }}</p>
+                <p>Missing: {{ cand2.missing | replace('[','') | replace(']','') | replace('"','') }}</p>
+            </div>
+        </div>
+        <a href="{{ url_for('history') }}" class="back-btn">← Back to History</a>
+    </div>
+</body>
+</html>

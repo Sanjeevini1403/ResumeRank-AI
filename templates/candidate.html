@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ candidate.name }} - Resume AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="header-bar">
+        <div class="logo"><i class="fas fa-robot"></i> Resume AI</div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}" class="nav-link"><i class="fas fa-home"></i> Home</a>
+            <a href="{{ url_for('history') }}" class="nav-link"><i class="fas fa-history"></i> History</a>
+            <span class="welcome">👋 {{ current_user.username }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="candidate-detail">
+            <div class="detail-header">
+                <a href="{{ url_for('history') }}" class="back-btn"><i class="fas fa-arrow-left"></i> Back to History</a>
+                <h1>{{ candidate.name }}</h1>
+                <div class="detail-score">
+                    <div class="big-score">{{ candidate.score }}%</div>
+                    <p>Match Score</p>
+                </div>
+            </div>
+
+            <div class="detail-grid">
+                <div class="detail-card">
+                    <h3><i class="fas fa-user"></i> Basic Information</h3>
+                    <p><strong>Role:</strong> {{ candidate.role }}</p>
+                    <p><strong>Email:</strong> {{ candidate.email }}</p>
+                    <p><strong>Phone:</strong> {{ candidate.phone }}</p>
+                    <p><strong>Experience:</strong> {{ candidate.experience_years }} years</p>
+                    <p><strong>Education:</strong> {{ candidate.education }}</p>
+                    <p><strong>Screened:</strong> {{ candidate.created_at }}</p>
+                </div>
+
+                <div class="detail-card">
+                    <h3><i class="fas fa-code"></i> Skills Found ({{ skills|length }})</h3>
+                    <div class="skills-list">
+                        {% for skill in skills %}
+                        <span class="skill-tag">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if missing %}
+                <div class="detail-card">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Missing Skills</h3>
+                    <div class="skills-list">
+                        {% for miss in missing %}
+                        <span class="skill-tag missing-tag">{{ miss }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if candidate.jd_snapshot %}
+                <div class="detail-card full-width">
+                    <h3><i class="fas fa-briefcase"></i> Job Description (Snapshot)</h3>
+                    <p class="jd-text">{{ candidate.jd_snapshot }}...</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="detail-actions">
+                <a href="{{ url_for('download_resume', filename=candidate.filename) }}" class="download-btn">
+                    <i class="fas fa-download"></i> Download Original Resume
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

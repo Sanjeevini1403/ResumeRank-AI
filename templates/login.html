@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HR Login - Resume AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fas fa-robot"></i>
+                <h2>Resume AI System</h2>
+                <p>HR Login Portal</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                {{ form.hidden_tag() }}
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    {{ form.username(placeholder="Username") }}
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    {{ form.password(placeholder="Password") }}
+                </div>
+                {{ form.submit(class="login-btn") }}
+            </form>
+
+            <div class="demo-creds">
+                <p><i class="fas fa-info-circle"></i> Any username/password works!</p>
+                <code>Example: test / anything</code>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>History - Resume AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="header-bar">
+        <div class="logo"><i class="fas fa-brain"></i> AI Resume Pro</div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+            <a href="{{ url_for('history') }}" class="nav-link active">History</a>
+            <a href="{{ url_for('analytics') }}" class="nav-link">Analytics</a>
+            <span class="welcome">👋 {{ current_user.username }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1><i class="fas fa-history"></i> Screening History</h1>
+        <form method="GET" class="filter-form">
+            <select name="role">
+                <option value="">All Roles</option>
+                {% for r in roles %}
+                <option value="{{ r }}" {% if role_filter==r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="min_score" placeholder="Min Score" value="{{ min_score if min_score else '' }}" step="5">
+            <label><input type="checkbox" name="shortlisted" value="1" {% if shortlisted_only=='1' %}checked{% endif %}> Shortlisted only</label>
+            <button type="submit" class="filter-btn">Filter</button>
+            <a href="{{ url_for('history') }}" class="reset-btn">Reset</a>
+        </form>
+
+        <div class="bulk-actions">
+            <button onclick="bulkDelete()" class="danger-btn"><i class="fas fa-trash"></i> Delete Selected</button>
+            <button onclick="compareSelected()" class="compare-btn"><i class="fas fa-chart-simple"></i> Compare Selected</button>
+        </div>
+
+        <div class="history-table-container">
+            <table class="history-table">
+                <thead><tr><th><input type="checkbox" id="selectAll"></th><th>ID</th><th>Name</th><th>Score</th><th>Role</th><th>Email</th><th>Exp</th><th>Shortlist</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for c in candidates %}
+                    <tr>
+                        <td><input type="checkbox" class="candidate-select" value="{{ c.id }}"></td>
+                        <td>{{ c.id }}</td>
+                        <td><strong>{{ c.name }}</strong></td>
+                        <td><span class="score-badge {% if c.score>=80 %}excellent{% elif c.score>=60 %}good{% else %}average{% endif %}">{{ c.score }}%</span></td>
+                        <td>{{ c.role }}</td>
+                        <td>{{ c.email }}</td>
+                        <td>{{ c.experience_years }} yrs</td>
+                        <td><a href="{{ url_for('shortlist', candidate_id=c.id) }}" class="star-btn">{% if c.shortlisted %}⭐{% else %}☆{% endif %}</a></td>
+                        <td>
+                            <a href="{{ url_for('candidate_detail', candidate_id=c.id) }}" class="action-btn view">View</a>
+                            <a href="{{ url_for('send_email_mock', candidate_id=c.id) }}" class="action-btn email"><i class="fas fa-envelope"></i></a>
+                            <a href="{{ url_for('delete_candidate', candidate_id=c.id) }}" onclick="return confirm('Delete?')" class="action-btn delete">🗑️</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            {% if page > 1 %}<a href="{{ url_for('history', page=page-1, role=role_filter, min_score=min_score, shortlisted=shortlisted_only) }}">« Prev</a>{% endif %}
+            <span class="current">{{ page }}</span>
+            {% if page < total_pages %}<a href="{{ url_for('history', page=page+1, role=role_filter, min_score=min_score, shortlisted=shortlisted_only) }}">Next »</a>{% endif %}
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('selectAll').onclick = function() {
+            document.querySelectorAll('.candidate-select').forEach(cb => cb.checked = this.checked);
+        };
+        function bulkDelete() {
+            let ids = [...document.querySelectorAll('.candidate-select:checked')].map(cb => cb.value);
+            if(!ids.length) { alert("Select candidates"); return; }
+            if(confirm(`Delete ${ids.length} candidates?`)) {
+                window.location.href = `/bulk_delete?ids=${ids.join(',')}`;
+            }
+        }
+        function compareSelected() {
+            let ids = [...document.querySelectorAll('.candidate-select:checked')].map(cb => cb.value);
+            if(ids.length !== 2) { alert("Select exactly two candidates to compare"); return; }
+            window.location.href = `/compare?ids=${ids.join(',')}`;
+        }
+    </script>
+    <style>
+        .filter-form { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+        .filter-form select, .filter-form input { padding: 0.5rem; border-radius: 20px; border: none; background: rgba(255,255,255,0.1); color: white; }
+        .filter-btn, .reset-btn, .compare-btn { background: #ff00cc; border: none; padding: 0.5rem 1rem; border-radius: 30px; color: white; cursor: pointer; }
+        .reset-btn { background: #444; }
+        .star-btn { font-size: 1.3rem; text-decoration: none; }
+        .bulk-actions { margin-bottom: 1rem; display: flex; gap: 1rem; }
+        .action-btn.email { background: #00dbde; }
+        .action-btn.delete { background: #ff4757; }
+    </style>
+</body>
+</html>
